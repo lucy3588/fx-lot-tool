@@ -18,11 +18,12 @@ h2{margin:0 0 10px;font-size:19px}label{display:block;margin:12px 0 6px;font-siz
 </style>
 </head>
 <body><main class="wrap">
-<header class="hero"><h1>FXロット計算ツール</h1><div class="sub">取引先切替 ／ 円建て口座 ／ 自動計算</div></header>
+<header class="hero"><h1>FXロット計算ツール</h1><div class="sub">Fintokei・Funded7・OANDA ／ 円建て口座 ／ 自動計算</div></header>
 <section class="card" aria-labelledby="inputHeading"><h2 id="inputHeading">入力</h2>
 <label for="broker">取引先・プラン</label>
-<select id="broker"><option value="oanda">OANDA 東京 MT5</option><option value="finto">Fintokei（スイング等）</option><option value="slim">Fintokei（スリム）</option><option value="custom">その他（手入力）</option></select>
+<select id="broker"><optgroup label="Fintokei"><option value="finto" selected>Fintokei（スイング等）</option><option value="slim">Fintokei（スリム）</option></optgroup><optgroup label="Funded7"><option value="funded7eval">Funded7（チャレンジ口座）</option><option value="funded7pro">Funded7（プロ口座・速攻）</option></optgroup><optgroup label="OANDA"><option value="oanda">OANDA 東京 MT5</option></optgroup><optgroup label="その他"><option value="custom">その他（手入力）</option></optgroup></select>
 <p id="brokerSummary" class="note"></p>
+<div id="fundedStepWrap" hidden><label for="fundedStep">Funded7 ロット刻み（MT5で確認）</label><input id="fundedStep" type="number" inputmode="decimal" min="0" step="any" placeholder="例：0.01" autocomplete="off"><p class="note">公開契約仕様に刻みの明記がないため、MT5の銘柄仕様「数量ステップ」を確認し入力してください。通貨ペアを変更した場合も確認してください。</p></div>
 <div id="customWrap" hidden>
 <div class="grid2"><div><label for="contract">1lotの取引数量（通貨）</label><input id="contract" type="number" inputmode="numeric" step="1" min="1" placeholder="例：100000"></div><div><label for="step">ロット刻み</label><input id="step" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div></div>
 <div class="grid2"><div><label for="minLot">最小注文lot</label><input id="minLot" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div><div><label for="maxLot">最大注文lot（1本）</label><input id="maxLot" type="number" inputmode="decimal" step="any" placeholder="例：10"></div></div>
@@ -36,7 +37,7 @@ h2{margin:0 0 10px;font-size:19px}label{display:block;margin:12px 0 6px;font-siz
 </section>
 <section class="card" aria-labelledby="resultHeading"><h2 id="resultHeading">結果</h2><div class="result" aria-live="polite" aria-atomic="true">
 <div id="message" class="warn"></div><div id="resultValues" hidden><div id="mainResult" class="main"></div><div class="grid2 lots"><div><div class="small">1本目（L1）</div><div id="firstLot" class="lot"></div></div><div><div class="small">2本目（L2）</div><div id="secondLot" class="lot"></div></div></div><div id="lossResult" class="summary"></div><div id="feeResult" class="small"></div><div id="actualSplit" class="small"></div></div></div>
-<p class="note">想定損失は入力SL幅・換算レート・往復手数料に基づく概算です。追加のスプレッド・滑り・スワップ・換算レート変動は未反映。SL幅は実際の約定価格から損切り価格までの距離を入力してください。必要証拠金・口座全体の損失制限は別途確認してください。</p></section>
+<p class="note">想定損失は入力SL幅・換算レート・往復手数料に基づく概算です。追加のスプレッド・滑り・スワップ・換算レート変動は未反映。SL幅は実際の約定価格から損切り価格までの距離を入力してください。必要証拠金・口座全体の損失制限・Funded7のOREF等の個別規則は別途確認してください。各社の銘柄仕様と手数料が変更されていないか、取引前にご確認ください。</p></section>
 </main>
 <script>
 'use strict';
@@ -59,9 +60,12 @@ function validPct(a,zeroAllowed=false){return a!==null&&(zeroAllowed?a.n>=0n:a.n
 const PROFILES={
  oanda:{contract:'100000',step:'0.01',min:'0.01',max:'10',fee:'0',currency:'JPY'},
  finto:{contract:'100000',step:'0.01',min:'0.01',max:'1000',fee:'6',currency:'USD'},
- slim:{contract:'100000',step:'0.01',min:'0.01',max:'1000',fee:'500',currency:'JPY'}
+ slim:{contract:'100000',step:'0.01',min:'0.01',max:'1000',fee:'500',currency:'JPY'},
+ funded7eval:{contract:'100000',step:'',min:'0.01',max:'100',fee:'0',currency:'USD'},
+ funded7pro:{contract:'100000',step:'',min:'0.01',max:'100',fee:'6',currency:'USD'}
 };
-function getProfile(){return PROFILES[$('broker').value]||{contract:$('contract').value,step:$('step').value,min:$('minLot').value,max:$('maxLot').value,fee:$('fee').value,currency:$('feeCurrency').value};}
+function isFunded7(){return ['funded7eval','funded7pro'].includes($('broker').value);}
+function getProfile(){if(isFunded7())return {...PROFILES[$('broker').value],step:$('fundedStep').value};return PROFILES[$('broker').value]||{contract:$('contract').value,step:$('step').value,min:$('minLot').value,max:$('maxLot').value,fee:$('fee').value,currency:$('feeCurrency').value};}
 function needRate(pair,profile){const fee=decimal(profile.fee);return pair!=='USDJPY'||(profile.currency==='USD'&&(!fee||fee.n>0n));}
 function calculate(pair,balance,risk,sl,first,rate,profile){
  const b=decimal(balance),r=decimal(risk),s=decimal(sl),f=decimal(first),q=decimal(rate);
@@ -94,10 +98,12 @@ function fmtLot(units,step){const digits=String(step.d).length-1;const n=units*s
 function calc(){
  const profile=getProfile();
  $('customWrap').hidden=$('broker').value!=='custom';
+ $('fundedStepWrap').hidden=!isFunded7();
  $('brokerSummary').textContent=$('broker').value==='custom'?'取引仕様を入力してください。':'往復手数料：'+profile.fee+(profile.currency==='USD'?' USD':' 円')+' / lot';
  $('usdjpyRateWrap').hidden=!needRate(currentPair,profile);
  const f=decimal($('firstPct').value);
  $('secondPct').value=validPct(f,true)?asNumber({n:100n*f.d-f.n,d:f.d}).toLocaleString('ja-JP',{maximumFractionDigits:20})+'%':'—';
+ if(isFunded7()&&!positive(decimal($('fundedStep').value))){clearResult('Funded7のロット刻みをMT5で確認して入力してください。');return;}
  const a=calculate(currentPair,$('balance').value,$('riskPct').value,$('slPips').value,$('firstPct').value,$('usdjpyRate').value,profile);
  if(a.error){clearResult(a.error);return;}
  $('message').hidden=true;$('message').textContent='';$('mainResult').textContent='合計 '+fmtLot(a.total,a.step)+' lot';
@@ -109,10 +115,12 @@ function calc(){
  $('resultValues').hidden=false;
 }
 for(const btn of document.querySelectorAll('[data-pair]'))btn.addEventListener('click',()=>{
+ if(currentPair!==btn.dataset.pair&&isFunded7())$('fundedStep').value='';
  currentPair=btn.dataset.pair;
  for(const b of document.querySelectorAll('[data-pair]')){const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
  calc();
 });
-for(const id of ['balance','riskPct','slPips','firstPct','usdjpyRate','broker','contract','step','minLot','maxLot','fee','feeCurrency']){ $(id).addEventListener('input',calc);$(id).addEventListener('change',calc); }
+for(const id of ['balance','riskPct','slPips','firstPct','usdjpyRate','broker','contract','step','minLot','maxLot','fee','feeCurrency','fundedStep']){ $(id).addEventListener('input',calc);$(id).addEventListener('change',calc); }
+$('broker').addEventListener('change',()=>{$('fundedStep').value='';calc();});
 calc();
 </script></body></html>
