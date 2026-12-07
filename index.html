@@ -3,97 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>FXロット計算ツール OANDA MT5版</title>
 <meta name="theme-color" content="#0b1f4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FXロット">
+<title>FXロット計算ツール 取引先切替版</title>
 <style>
-body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#eef4ff,#f4f7fb);color:#101828}
-.wrap{max-width:760px;margin:0 auto}
-.hero{background:linear-gradient(180deg,#14347e,#0b1f4d);color:white;border-radius:24px;padding:18px;box-shadow:0 10px 26px rgba(11,31,77,.18)}
-h1{margin:0 0 6px;font-size:28px}.sub{color:#ffe08a;font-size:13px;font-weight:700}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.badge{background:rgba(255,255,255,.12);padding:7px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.card{background:white;border:1px solid #e6ebf2;border-radius:22px;padding:16px;margin-top:14px;box-shadow:0 6px 18px rgba(16,24,40,.06)}
-h2{margin:0 0 10px;font-size:20px}label{display:block;margin:10px 0 6px;font-size:13px;font-weight:700;color:#344054}
-input,select{width:100%;padding:14px;border:1px solid #d0d5dd;border-radius:14px;font-size:18px;background:white;box-sizing:border-box}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.seg button{border:none;border-radius:14px;padding:14px 10px;font-size:15px;font-weight:800;background:#eef3ff;color:#1849a9}.seg button.active{background:#1849a9;color:white}
-.quick,.quick2{display:grid;gap:8px;margin-top:8px}.quick{grid-template-columns:repeat(4,1fr)}.quick2{grid-template-columns:repeat(3,1fr)}
-.quick button,.quick2 button{border:1px solid #e6ebf2;background:#f8fafc;border-radius:12px;padding:10px;font-weight:700}
-.btn{width:100%;margin-top:14px;padding:16px;border:none;border-radius:16px;background:#1849a9;color:white;font-size:18px;font-weight:800}
-.result{background:linear-gradient(180deg,#f8fbff,#eef4ff);border:1px solid #dbe6ff;border-radius:18px;padding:16px}
-.main{font-size:30px;font-weight:900;color:#c62828;line-height:1.25}.subres{margin-top:8px;font-size:15px;line-height:1.7;font-weight:700;color:#344054}
-.muted,.note{font-size:13px;color:#667085;line-height:1.65}.note{font-size:12px;margin-top:10px}
-table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #e5ebf4;padding:10px 8px;text-align:center;font-size:14px}th{background:#edf3ff;color:#1849a9;font-weight:900}tr:nth-child(even) td{background:#fbfdff}
-.ok{color:#157347}.warn{color:#c62828}.pill{display:inline-block;background:#eef3ff;color:#1849a9;padding:5px 8px;border-radius:999px;font-size:12px;font-weight:700}.hidden{display:none}
-@media(max-width:640px){.grid2,.grid3,.quick,.quick2{grid-template-columns:1fr 1fr}.main{font-size:27px}}
-input[readonly]{background:#e9edf2;color:#667085;cursor:default}
+*{box-sizing:border-box}body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#eef4ff,#f4f7fb);color:#101828;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto}.hero{background:linear-gradient(180deg,#14347e,#0b1f4d);color:white;border-radius:24px;padding:18px;box-shadow:0 10px 26px rgba(11,31,77,.18)}
+h1{margin:0 0 6px;font-size:26px}.sub{color:#ffe08a;font-size:13px;font-weight:700}.card{background:white;border:1px solid #e6ebf2;border-radius:22px;padding:16px;margin-top:14px;box-shadow:0 6px 18px rgba(16,24,40,.06)}
+h2{margin:0 0 10px;font-size:19px}label{display:block;margin:12px 0 6px;font-size:13px;font-weight:700;color:#344054}input,select{width:100%;min-width:0;padding:12px;border:1px solid #d0d5dd;border-radius:13px;font-size:18px;background:white;color:#101828}input:focus,select:focus{outline:2px solid #1849a9;outline-offset:1px}input[readonly]{background:#e9edf2;color:#667085;cursor:default}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seg button{border:0;border-radius:12px;padding:13px 3px;font-size:15px;font-weight:800;background:#eef3ff;color:#1849a9;cursor:pointer}.seg button.active{background:#1849a9;color:white}.seg button:focus-visible{outline:2px solid #1849a9;outline-offset:2px}
+.result{background:linear-gradient(180deg,#f8fbff,#eef4ff);border:1px solid #dbe6ff;border-radius:18px;padding:14px}.main{font-size:29px;font-weight:900;color:#c62828;line-height:1.25;font-variant-numeric:tabular-nums}.lots{margin:14px 0 10px;border-top:1px solid #dbe6ff;border-bottom:1px solid #dbe6ff;padding:12px 0}.lot{font-size:25px;font-weight:850;font-variant-numeric:tabular-nums}.small{font-size:13px;color:#475467;line-height:1.6}.summary{font-size:15px;font-weight:700;line-height:1.7}.note{font-size:12px;color:#667085;line-height:1.6;margin:10px 0 0}.warn{font-size:15px;color:#a61b1b;line-height:1.55;font-weight:700}[hidden]{display:none!important}
+@media(max-width:360px){body{padding:10px}.card{padding:12px}h1{font-size:23px}.seg button{font-size:14px}.main{font-size:25px}}
 </style>
 </head>
-<body>
-<div class="wrap">
-<div class="hero"><h1>FXロット計算ツール</h1><div class="sub">OANDA MT5対応 / 1lot=10万通貨 / +5/-5ボタン付き・分割比率変更対応</div><div class="badges"><div class="badge">EURUSD / USDJPY / GBPUSD</div><div class="badge">2分割比率変更可</div><div class="badge">複利対応</div><div class="badge">1pip価値 自動計算</div></div></div>
-<div class="card"><h2>入力</h2>
-<div class="seg"><button id="btnEUR" class="active" type="button" onclick="setPair('EURUSD')">EURUSD</button><button id="btnJPY" type="button" onclick="setPair('USDJPY')">USDJPY</button><button id="btnGBP" type="button" onclick="setPair('GBPUSD')">GBPUSD</button></div>
-<label>口座資金（円）</label><input id="balance" type="number" value="500000">
-<div class="quick"><button onclick="setBalance(300000)">30万</button><button onclick="setBalance(500000)">50万</button><button onclick="setBalance(700000)">70万</button><button onclick="setBalance(1000000)">100万</button></div>
-<div class="grid2"><div><label>リスク率（%）</label><input id="riskPct" type="number" value="0.65" step="0.01"></div><div><label>SL幅（pips）</label><input id="slPips" type="number" value="13" step="0.1"></div></div>
-<div class="quick2"><button onclick="setRisk(0.30)">0.30%</button><button onclick="setRisk(0.50)">0.50%</button><button onclick="setRisk(0.65)">0.65%</button></div>
-<div class="grid2"><div><label>1本目の配分（%）</label><input id="firstPct" type="number" value="50" step="1" min="0" max="100"></div><div><label>2本目の配分（自動）</label><input id="secondPct" type="text" value="50%" readonly></div></div>
-<div class="quick2">
-      <button type="button" onclick="changeSplit(-5)">−5%</button>
-      <button type="button" onclick="setSplit(50)">50 / 50</button>
-      <button type="button" onclick="changeSplit(5)">＋5%</button>
-    </div>
-    <div class="quick2">
-      <button type="button" onclick="setSplit(25)">25 / 75</button>
-      <button type="button" onclick="setSplit(30)">30 / 70</button>
-      <button type="button" onclick="setSplit(35)">35 / 65</button>
-    </div>
-    <div class="quick2">
-      <button type="button" onclick="setSplit(40)">40 / 60</button>
-      <button type="button" onclick="setSplit(45)">45 / 55</button>
-      <button type="button" onclick="setSplit(50)">50 / 50</button>
-    </div>
-<div id="usdjpyRateWrap"><label>USDJPY現在値（EURUSD・GBPUSD計算用）</label><input id="usdjpyRate" type="number" placeholder="現在のドル円" step="0.01"></div>
-<div class="muted"><span class="pill">自動計算</span> 1本目の配分を変えると、2本目は自動で残りに変わります。</div></div>
-<div class="card"><h2>結果</h2><div class="result"><div id="mainResult" class="main">-</div><div id="subResult" class="subres">-</div></div><div id="judgeText" class="note"></div></div>
-<div class="card"><h2>pips帯の目安</h2><div class="muted">各SL帯の最大pipsで計算します。</div><table><thead><tr><th>SL帯</th><th>合計lot</th><th>1本目</th><th>2本目</th></tr></thead><tbody id="bandBody"></tbody></table></div>
-<div class="card"><h2>計算根拠</h2><div id="logicText" class="muted"></div></div>
-</div>
+<body><main class="wrap">
+<header class="hero"><h1>FXロット計算ツール</h1><div class="sub">取引先切替 ／ 円建て口座 ／ 自動計算</div></header>
+<section class="card" aria-labelledby="inputHeading"><h2 id="inputHeading">入力</h2>
+<label for="broker">取引先・プラン</label>
+<select id="broker"><option value="oanda">OANDA 東京 MT5</option><option value="finto">Fintokei（スイング等）</option><option value="slim">Fintokei（スリム）</option><option value="custom">その他（手入力）</option></select>
+<p id="brokerSummary" class="note"></p>
+<div id="customWrap" hidden>
+<div class="grid2"><div><label for="contract">1lotの取引数量（通貨）</label><input id="contract" type="number" inputmode="numeric" step="1" min="1" placeholder="例：100000"></div><div><label for="step">ロット刻み</label><input id="step" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div></div>
+<div class="grid2"><div><label for="minLot">最小注文lot</label><input id="minLot" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div><div><label for="maxLot">最大注文lot（1本）</label><input id="maxLot" type="number" inputmode="decimal" step="any" placeholder="例：10"></div></div>
+<div class="grid2"><div><label for="fee">往復手数料／1lot</label><input id="fee" type="number" inputmode="decimal" min="0" step="any" placeholder="無料なら0"></div><div><label for="feeCurrency">手数料の通貨</label><select id="feeCurrency"><option value="JPY">円（JPY）</option><option value="USD">ドル（USD）</option></select></div></div>
+<p class="note">MT5の銘柄仕様に合わせて入力してください。手数料は数量比例の往復額のみ対応します。</p></div>
+<label>通貨ペア</label><div class="seg" role="group" aria-label="通貨ペア"><button type="button" data-pair="EURUSD" class="active" aria-pressed="true">EURUSD</button><button type="button" data-pair="USDJPY" aria-pressed="false">USDJPY</button><button type="button" data-pair="GBPUSD" aria-pressed="false">GBPUSD</button></div>
+<label for="balance">口座資金（円）</label><input id="balance" type="number" inputmode="decimal" min="0" step="any" value="500000" autocomplete="off">
+<div class="grid2"><div><label for="riskPct">リスク率（%）</label><input id="riskPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="0.65" autocomplete="off"></div><div><label for="slPips">SL幅（pips）</label><input id="slPips" type="number" inputmode="decimal" min="0" step="any" value="13" autocomplete="off"></div></div>
+<div class="grid2"><div><label for="firstPct">1本目の配分（%）</label><input id="firstPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="50" autocomplete="off"></div><div><label for="secondPct">2本目の配分（自動）</label><input id="secondPct" type="text" value="50%" readonly tabindex="-1"></div></div>
+<div id="usdjpyRateWrap"><label for="usdjpyRate">USDJPY現在値</label><input id="usdjpyRate" type="number" inputmode="decimal" min="0" step="any" placeholder="現在のドル円レート" autocomplete="off"></div>
+</section>
+<section class="card" aria-labelledby="resultHeading"><h2 id="resultHeading">結果</h2><div class="result" aria-live="polite" aria-atomic="true">
+<div id="message" class="warn"></div><div id="resultValues" hidden><div id="mainResult" class="main"></div><div class="grid2 lots"><div><div class="small">1本目（L1）</div><div id="firstLot" class="lot"></div></div><div><div class="small">2本目（L2）</div><div id="secondLot" class="lot"></div></div></div><div id="lossResult" class="summary"></div><div id="feeResult" class="small"></div><div id="actualSplit" class="small"></div></div></div>
+<p class="note">想定損失は入力SL幅・換算レート・往復手数料に基づく概算です。追加のスプレッド・滑り・スワップ・換算レート変動は未反映。SL幅は実際の約定価格から損切り価格までの距離を入力してください。必要証拠金・口座全体の損失制限は別途確認してください。</p></section>
+</main>
 <script>
+'use strict';
+const $=id=>document.getElementById(id);
 let currentPair='EURUSD';
-function setPair(pair){currentPair=pair;btnEUR.classList.toggle('active',pair==='EURUSD');btnJPY.classList.toggle('active',pair==='USDJPY');btnGBP.classList.toggle('active',pair==='GBPUSD');usdjpyRateWrap.classList.toggle('hidden',pair==='USDJPY');calc();}
-function setBalance(v){balance.value=v;calc();}
-function setRisk(v){riskPct.value=v.toFixed(2);calc();}
-function setSplit(v){firstPct.value=v;calc();}
-function changeSplit(delta){
-  let v=parseFloat(firstPct.value||0);
-  v=v+delta;
-  if(v<0)v=0;
-  if(v>100)v=100;
-  firstPct.value=v;
-  calc();
+// Decimal inputs are converted to exact integer fractions. This avoids floating-point rounding up at lot boundaries.
+function decimal(value){
+ const s=String(value).trim();
+ if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)||s.length>30)return null;
+ const [whole,part='']=s.split('.');
+ return {n:BigInt((whole||'0')+part),d:10n**BigInt(part.length)};
 }
-function num(id){return parseFloat(document.getElementById(id).value||0);}
-function down(v,s){return Math.floor(v/s+1e-10)*s;}
-function fmt(v,s){return Number(v).toFixed(s===0.001?3:2);}
-function pipVal(pair,rate){return pair==='USDJPY'?1000:10*rate;}
-function split(total,fp,step){let n=Math.round(total/step);let f=Math.round(n*fp/100);return [f*step,(n-f)*step];}
+function mul(a,b){return {n:a.n*b.n,d:a.d*b.d};}
+function div(a,b){return {n:a.n*b.d,d:a.d*b.n};}
+function add(a,b){return {n:a.n*b.d+b.n*a.d,d:a.d*b.d};}
+function asNumber(a){return Number(a.n)/Number(a.d);}
+const HUNDRED={n:100n,d:1n};
+function positive(a){return a!==null&&a.n>0n;}
+function validPct(a,zeroAllowed=false){return a!==null&&(zeroAllowed?a.n>=0n:a.n>0n)&&a.n<=100n*a.d;}
+const PROFILES={
+ oanda:{contract:'100000',step:'0.01',min:'0.01',max:'10',fee:'0',currency:'JPY'},
+ finto:{contract:'100000',step:'0.01',min:'0.01',max:'1000',fee:'6',currency:'USD'},
+ slim:{contract:'100000',step:'0.01',min:'0.01',max:'1000',fee:'500',currency:'JPY'}
+};
+function getProfile(){return PROFILES[$('broker').value]||{contract:$('contract').value,step:$('step').value,min:$('minLot').value,max:$('maxLot').value,fee:$('fee').value,currency:$('feeCurrency').value};}
+function needRate(pair,profile){const fee=decimal(profile.fee);return pair!=='USDJPY'||(profile.currency==='USD'&&(!fee||fee.n>0n));}
+function calculate(pair,balance,risk,sl,first,rate,profile){
+ const b=decimal(balance),r=decimal(risk),s=decimal(sl),f=decimal(first),q=decimal(rate);
+ const c=decimal(profile.contract),step=decimal(profile.step),min=decimal(profile.min),max=decimal(profile.max),fee=decimal(profile.fee);
+ if(!['EURUSD','USDJPY','GBPUSD'].includes(pair))return {error:'通貨ペアを確認してください。'};
+ if(!positive(c)||c.n%c.d!==0n||!positive(step)||!positive(min)||!positive(max)||!fee||!['JPY','USD'].includes(profile.currency))return {error:'取引先の取引仕様・手数料を正しく入力してください。'};
+ const minU=div(min,step),maxU=div(max,step);
+ if(minU.n%minU.d!==0n||maxU.n*minU.d<minU.n*maxU.d)return {error:'最小注文lotとロット刻み・最大注文lotを確認してください。'};
+ const minUnits=minU.n/minU.d,maxUnits=maxU.n/maxU.d;
+ if(maxUnits<minUnits)return {error:'最大注文lotは最小注文lot以上にしてください。'};
+ if(!positive(b))return {error:'口座資金を正しく入力してください。'};
+ if(!validPct(r))return {error:'リスク率は0%より大きく100%以下で入力してください。'};
+ if(!positive(s))return {error:'SL幅は0より大きい値を入力してください。'};
+ if(!validPct(f,true))return {error:'1本目の配分を0〜100%で入力してください。'};
+ if(needRate(pair,profile)&&!positive(q))return {error:'USDJPY現在値を入力してください。'};
+ const pip=pair==='USDJPY'?div(c,HUNDRED):mul(div(c,{n:10000n,d:1n}),q);
+ const feeYen=profile.currency==='USD'&&fee.n>0n?mul(fee,q):fee;
+ const perUnit=mul(add(mul(s,pip),feeYen),step),budget=div(mul(b,r),HUNDRED),units=div(budget,perUnit);
+ const total=units.n/units.d;
+ if(total<minUnits)return {error:'最小注文数量に必要なリスク枠が不足しています。'};
+ const fn=total*f.n,fd=100n*f.d;
+ const firstUnits=(2n*fn+fd)/(2n*fd),secondUnits=total-firstUnits;
+ if((f.n>0n&&firstUnits<minUnits)||(f.n<fd&&secondUnits<minUnits))return {error:'指定配分では最小注文数量を満たせません。'};
+ if(firstUnits>maxUnits||secondUnits>maxUnits)return {error:'1回の最大注文数量（'+profile.max+' lot）を超えています。'};
+ const lot=mul({n:total,d:1n},step),loss=mul({n:total,d:1n},perUnit),actualRisk=mul(div(loss,b),HUNDRED);
+ return {total,firstUnits,secondUnits,step,loss:asNumber(loss),actualRisk:asNumber(actualRisk),budget:asNumber(budget),feeLoss:asNumber(mul(lot,feeYen))};
+}
+function clearResult(message){$('resultValues').hidden=true;$('message').textContent=message;$('message').hidden=false;for(const id of ['mainResult','firstLot','secondLot','lossResult','feeResult','actualSplit'])$(id).textContent='';}
+function fmtLot(units,step){const digits=String(step.d).length-1;const n=units*step.n;const raw=n.toString().padStart(digits+1,'0');return digits?raw.slice(0,-digits)+'.'+raw.slice(-digits):raw;}
 function calc(){
- let bal=num('balance'), risk=num('riskPct'), sl=num('slPips'), rate=num('usdjpyRate'), step=0.01, fp=num('firstPct');
- if(fp<0){fp=0;firstPct.value=0;} if(fp>100){fp=100;firstPct.value=100;}
- let sp=100-fp; secondPct.value=sp.toFixed(0)+'%';
- if(bal<=0||risk<=0||sl<=0||step<=0||(currentPair!=='USDJPY'&&rate<=0)){mainResult.textContent='入力値を確認してください';subResult.textContent=judgeText.textContent=logicText.textContent=bandBody.innerHTML='';return;}
- let pv=pipVal(currentPair,rate), riskYen=bal*(risk/100), raw=riskYen/(sl*pv), total=down(raw,step), lots=split(total,fp,step), actual=lots[0]+lots[1], loss=actual*sl*pv, pct=loss/bal*100;
-
- mainResult.innerHTML='合計 '+fmt(actual,step)+' lot';
- subResult.innerHTML='1本目 '+fp.toFixed(0)+'% = '+fmt(lots[0],step)+' lot<br>2本目 '+sp.toFixed(0)+'% = '+fmt(lots[1],step)+' lot<br>理論値 '+raw.toFixed(4)+' lot / 想定損失 '+Math.round(loss).toLocaleString('ja-JP')+'円 ('+pct.toFixed(2)+'%)<br>実際の配分 '+(actual? (lots[0]/actual*100).toFixed(1)+' / '+(lots[1]/actual*100).toFixed(1):'—')+'%'+((fp>0&&sp>0&&(!lots[0]||!lots[1]))?'<br>注意：2分割に必要なロット不足':'');
- judgeText.innerHTML=(pct<=risk?'<span class="ok">設定リスク以内（費用・滑りを除く）。</span>':'<span class="warn">リスク超過です。</span>')+' 計算式: '+bal.toLocaleString('ja-JP')+' × '+risk+'% ÷ ('+sl+' × '+pv.toLocaleString('ja-JP',{maximumFractionDigits:2})+')';
- logicText.innerHTML=currentPair==='USDJPY'?'USDJPY: 1lot=100,000通貨、1pip=0.01円 → 1,000円/pip<br>分割比率: '+fp.toFixed(0)+'% / '+sp.toFixed(0)+'%':currentPair+': 1lot=100,000通貨、1pip=0.0001USD → 10USD/pip<br>USDJPY '+rate.toFixed(2)+'円で換算 → '+pv.toLocaleString('ja-JP',{maximumFractionDigits:2})+'円/pip<br>分割比率: '+fp.toFixed(0)+'% / '+sp.toFixed(0)+'%';
- let bands=[['5〜6',6],['7〜8',8],['9〜10',10],['11〜14',14],['15〜18',18],['19〜25',25],['26〜35',35]], h='';
- for(const [lab,p] of bands){let lot=down(riskYen/(p*pv),step), a=split(lot,fp,step);h+=`<tr><td>${lab} pips</td><td><b>${fmt(a[0]+a[1],step)}</b></td><td>${fmt(a[0],step)}</td><td>${fmt(a[1],step)}</td></tr>`}
- bandBody.innerHTML=h;
+ const profile=getProfile();
+ $('customWrap').hidden=$('broker').value!=='custom';
+ $('brokerSummary').textContent=$('broker').value==='custom'?'取引仕様を入力してください。':'往復手数料：'+profile.fee+(profile.currency==='USD'?' USD':' 円')+' / lot';
+ $('usdjpyRateWrap').hidden=!needRate(currentPair,profile);
+ const f=decimal($('firstPct').value);
+ $('secondPct').value=validPct(f,true)?asNumber({n:100n*f.d-f.n,d:f.d}).toLocaleString('ja-JP',{maximumFractionDigits:20})+'%':'—';
+ const a=calculate(currentPair,$('balance').value,$('riskPct').value,$('slPips').value,$('firstPct').value,$('usdjpyRate').value,profile);
+ if(a.error){clearResult(a.error);return;}
+ $('message').hidden=true;$('message').textContent='';$('mainResult').textContent='合計 '+fmtLot(a.total,a.step)+' lot';
+ $('firstLot').textContent=fmtLot(a.firstUnits,a.step)+' lot';$('secondLot').textContent=fmtLot(a.secondUnits,a.step)+' lot';
+ $('lossResult').textContent='想定損失：約 '+a.loss.toLocaleString('ja-JP',{maximumFractionDigits:2})+'円（'+a.actualRisk.toLocaleString('ja-JP',{maximumFractionDigits:4})+'%）';
+ $('feeResult').textContent='うち往復手数料：約 '+a.feeLoss.toLocaleString('ja-JP',{maximumFractionDigits:2})+'円';
+ const p=Number(a.firstUnits)/Number(a.total)*100;
+ $('actualSplit').textContent='実際の配分：'+p.toFixed(1)+' / '+(100-p).toFixed(1)+'%'+((a.firstUnits===0n||a.secondUnits===0n)?'（1本のみ）':'');
+ $('resultValues').hidden=false;
 }
-['balance','riskPct','slPips','usdjpyRate','firstPct'].forEach(id=>{document.getElementById(id).addEventListener('input',calc);document.getElementById(id).addEventListener('change',calc);});
+for(const btn of document.querySelectorAll('[data-pair]'))btn.addEventListener('click',()=>{
+ currentPair=btn.dataset.pair;
+ for(const b of document.querySelectorAll('[data-pair]')){const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
+ calc();
+});
+for(const id of ['balance','riskPct','slPips','firstPct','usdjpyRate','broker','contract','step','minLot','maxLot','fee','feeCurrency']){ $(id).addEventListener('input',calc);$(id).addEventListener('change',calc); }
 calc();
-</script>
-</body></html>
+</script></body></html>
