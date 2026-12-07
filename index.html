@@ -25,6 +25,7 @@ input,select{width:100%;padding:14px;border:1px solid #d0d5dd;border-radius:14px
 table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #e5ebf4;padding:10px 8px;text-align:center;font-size:14px}th{background:#edf3ff;color:#1849a9;font-weight:900}tr:nth-child(even) td{background:#fbfdff}
 .ok{color:#157347}.warn{color:#c62828}.pill{display:inline-block;background:#eef3ff;color:#1849a9;padding:5px 8px;border-radius:999px;font-size:12px;font-weight:700}.hidden{display:none}
 @media(max-width:640px){.grid2,.grid3,.quick,.quick2{grid-template-columns:1fr 1fr}.main{font-size:27px}}
+input[readonly]{background:#e9edf2;color:#667085;cursor:default}
 </style>
 </head>
 <body>
@@ -52,8 +53,7 @@ table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid 
       <button type="button" onclick="setSplit(45)">45 / 55</button>
       <button type="button" onclick="setSplit(50)">50 / 50</button>
     </div>
-<div class="grid2"><div id="usdjpyRateWrap"><label>USDJPY現在値（EURUSD・GBPUSD計算用）</label><input id="usdjpyRate" type="number" placeholder="現在のドル円" step="0.01"></div><div><label>ロット刻み</label><select id="lotStep"><option value="0.01">0.01 lot</option></select></div></div>
-<div class="grid3"><div><label>1lotあたり1pip価値（円）</label><input id="pipValueYen" type="text" readonly></div><div><label>1本目 lot</label><input id="firstLot" type="text" readonly></div><div><label>2本目 lot</label><input id="secondLot" type="text" readonly></div></div>
+<div id="usdjpyRateWrap"><label>USDJPY現在値（EURUSD・GBPUSD計算用）</label><input id="usdjpyRate" type="number" placeholder="現在のドル円" step="0.01"></div>
 <div class="muted"><span class="pill">自動計算</span> 1本目の配分を変えると、2本目は自動で残りに変わります。</div><button class="btn" onclick="calc()">計算する</button></div>
 <div class="card"><h2>結果</h2><div class="result"><div id="mainResult" class="main">-</div><div id="subResult" class="subres">-</div></div><div id="judgeText" class="note"></div></div>
 <div class="card"><h2>pips帯の目安</h2><div class="muted">各SL帯の最大pipsで計算します。</div><table><thead><tr><th>SL帯</th><th>合計lot</th><th>1本目</th><th>2本目</th></tr></thead><tbody id="bandBody"></tbody></table></div>
@@ -79,12 +79,12 @@ function fmt(v,s){return Number(v).toFixed(s===0.001?3:2);}
 function pipVal(pair,rate){return pair==='USDJPY'?1000:10*rate;}
 function split(total,fp,step){let n=Math.round(total/step);let f=Math.round(n*fp/100);return [f*step,(n-f)*step];}
 function calc(){
- let bal=num('balance'), risk=num('riskPct'), sl=num('slPips'), rate=num('usdjpyRate'), step=num('lotStep'), fp=num('firstPct');
+ let bal=num('balance'), risk=num('riskPct'), sl=num('slPips'), rate=num('usdjpyRate'), step=0.01, fp=num('firstPct');
  if(fp<0){fp=0;firstPct.value=0;} if(fp>100){fp=100;firstPct.value=100;}
  let sp=100-fp; secondPct.value=sp.toFixed(0)+'%';
- if(bal<=0||risk<=0||sl<=0||step<=0||(currentPair!=='USDJPY'&&rate<=0)){mainResult.textContent='入力値を確認してください';firstLot.value=secondLot.value=pipValueYen.value='';subResult.textContent=judgeText.textContent=logicText.textContent=bandBody.innerHTML='';return;}
+ if(bal<=0||risk<=0||sl<=0||step<=0||(currentPair!=='USDJPY'&&rate<=0)){mainResult.textContent='入力値を確認してください';subResult.textContent=judgeText.textContent=logicText.textContent=bandBody.innerHTML='';return;}
  let pv=pipVal(currentPair,rate), riskYen=bal*(risk/100), raw=riskYen/(sl*pv), total=down(raw,step), lots=split(total,fp,step), actual=lots[0]+lots[1], loss=actual*sl*pv, pct=loss/bal*100;
- pipValueYen.value=pv.toLocaleString('ja-JP',{maximumFractionDigits:2}); firstLot.value=fmt(lots[0],step); secondLot.value=fmt(lots[1],step);
+
  mainResult.innerHTML='合計 '+fmt(actual,step)+' lot';
  subResult.innerHTML='1本目 '+fp.toFixed(0)+'% = '+fmt(lots[0],step)+' lot<br>2本目 '+sp.toFixed(0)+'% = '+fmt(lots[1],step)+' lot<br>理論値 '+raw.toFixed(4)+' lot / 想定損失 '+Math.round(loss).toLocaleString('ja-JP')+'円 ('+pct.toFixed(2)+'%)<br>実際の配分 '+(actual? (lots[0]/actual*100).toFixed(1)+' / '+(lots[1]/actual*100).toFixed(1):'—')+'%'+((fp>0&&sp>0&&(!lots[0]||!lots[1]))?'<br>注意：2分割に必要なロット不足':'');
  judgeText.innerHTML=(pct<=risk?'<span class="ok">設定リスク以内（費用・滑りを除く）。</span>':'<span class="warn">リスク超過です。</span>')+' 計算式: '+bal.toLocaleString('ja-JP')+' × '+risk+'% ÷ ('+sl+' × '+pv.toLocaleString('ja-JP',{maximumFractionDigits:2})+')';
@@ -93,7 +93,7 @@ function calc(){
  for(const [lab,p] of bands){let lot=down(riskYen/(p*pv),step), a=split(lot,fp,step);h+=`<tr><td>${lab} pips</td><td><b>${fmt(a[0]+a[1],step)}</b></td><td>${fmt(a[0],step)}</td><td>${fmt(a[1],step)}</td></tr>`}
  bandBody.innerHTML=h;
 }
-['balance','riskPct','slPips','usdjpyRate','lotStep','firstPct'].forEach(id=>{document.getElementById(id).addEventListener('input',calc);document.getElementById(id).addEventListener('change',calc);});
+['balance','riskPct','slPips','usdjpyRate','firstPct'].forEach(id=>{document.getElementById(id).addEventListener('input',calc);document.getElementById(id).addEventListener('change',calc);});
 calc();
 </script>
 </body></html>
