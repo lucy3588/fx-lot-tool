@@ -20,10 +20,11 @@ h2{margin:0 0 10px;font-size:19px}label{display:block;margin:12px 0 6px;font-siz
 <body><main class="wrap">
 <header class="hero"><h1>FXロット計算ツール</h1><div class="sub">Fintokei・Funded7・OANDA ／ 円建て口座 ／ 自動計算</div></header>
 <section class="card" aria-labelledby="inputHeading"><h2 id="inputHeading">入力</h2>
+<p id="saveStatus" class="note" role="status">入力内容をこの端末に自動保存します。</p>
 <label for="broker">取引先・プラン</label>
 <select id="broker"><optgroup label="Fintokei"><option value="finto" selected>Fintokei（スイング等）</option><option value="slim">Fintokei（スリム）</option></optgroup><optgroup label="Funded7"><option value="funded7eval">Funded7（チャレンジ口座）</option><option value="funded7pro">Funded7（プロ口座・速攻）</option></optgroup><optgroup label="OANDA"><option value="oanda">OANDA 東京 MT5</option></optgroup><optgroup label="その他"><option value="custom">その他（手入力）</option></optgroup></select>
 <p id="brokerSummary" class="note"></p>
-<div id="fundedStepWrap" hidden><label for="fundedStep">Funded7 ロット刻み（MT5で確認）</label><input id="fundedStep" type="number" inputmode="decimal" min="0" step="any" placeholder="例：0.01" autocomplete="off"><p class="note">公開契約仕様に刻みの明記がないため、MT5の銘柄仕様「数量ステップ」を確認し入力してください。通貨ペアを変更した場合も確認してください。</p></div>
+<div id="fundedStepWrap" hidden><label for="fundedStep">Funded7 ロット刻み（MT5で確認）</label><input id="fundedStep" type="number" inputmode="decimal" min="0" step="any" placeholder="例：0.01" autocomplete="off"><p class="note">公開契約仕様に刻みの明記がないため、MT5の銘柄仕様「数量ステップ」を確認し入力してください。口座種別・通貨ペアごとに保存します。取引前に最新の銘柄仕様を確認してください。</p></div>
 <div id="customWrap" hidden>
 <div class="grid2"><div><label for="contract">1lotの取引数量（通貨）</label><input id="contract" type="number" inputmode="numeric" step="1" min="1" placeholder="例：100000"></div><div><label for="step">ロット刻み</label><input id="step" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div></div>
 <div class="grid2"><div><label for="minLot">最小注文lot</label><input id="minLot" type="number" inputmode="decimal" step="any" placeholder="例：0.01"></div><div><label for="maxLot">最大注文lot（1本）</label><input id="maxLot" type="number" inputmode="decimal" step="any" placeholder="例：10"></div></div>
@@ -33,7 +34,7 @@ h2{margin:0 0 10px;font-size:19px}label{display:block;margin:12px 0 6px;font-siz
 <label for="balance">口座資金（円）</label><input id="balance" type="number" inputmode="decimal" min="0" step="any" value="500000" autocomplete="off">
 <div class="grid2"><div><label for="riskPct">リスク率（%）</label><input id="riskPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="0.65" autocomplete="off"></div><div><label for="slPips">SL幅（pips）</label><input id="slPips" type="number" inputmode="decimal" min="0" step="any" value="13" autocomplete="off"></div></div>
 <div class="grid2"><div><label for="firstPct">1本目の配分（%）</label><input id="firstPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="50" autocomplete="off"></div><div><label for="secondPct">2本目の配分（自動）</label><input id="secondPct" type="text" value="50%" readonly tabindex="-1"></div></div>
-<div id="usdjpyRateWrap"><label for="usdjpyRate">USDJPY現在値</label><input id="usdjpyRate" type="number" inputmode="decimal" min="0" step="any" placeholder="現在のドル円レート" autocomplete="off"></div>
+<div id="usdjpyRateWrap"><label for="usdjpyRate">USDJPY現在値</label><input id="usdjpyRate" type="number" inputmode="decimal" min="0" step="any" placeholder="現在のドル円レート" autocomplete="off"><p id="rateNote" class="note">取引前に現在のレートを確認してください。</p></div>
 </section>
 <section class="card" aria-labelledby="resultHeading"><h2 id="resultHeading">結果</h2><div class="result" aria-live="polite" aria-atomic="true">
 <div id="message" class="warn"></div><div id="resultValues" hidden><div id="mainResult" class="main"></div><div class="grid2 lots"><div><div class="small">1本目（L1）</div><div id="firstLot" class="lot"></div></div><div><div class="small">2本目（L2）</div><div id="secondLot" class="lot"></div></div></div><div id="lossResult" class="summary"></div><div id="feeResult" class="small"></div><div id="actualSplit" class="small"></div></div></div>
@@ -114,13 +115,69 @@ function calc(){
  $('actualSplit').textContent='実際の配分：'+p.toFixed(1)+' / '+(100-p).toFixed(1)+'%'+((a.firstUnits===0n||a.secondUnits===0n)?'（1本のみ）':'');
  $('resultValues').hidden=false;
 }
+// Save only editable input fields, not derived values or calculation results.
+const STORAGE_KEY='fx-lot-tool.inputs.v1';
+const savedFields=['balance','riskPct','slPips','firstPct','usdjpyRate','broker','contract','step','minLot','maxLot','fee','feeCurrency'];
+const allowedPairs=['EURUSD','USDJPY','GBPUSD'];
+let fundedSteps=Object.create(null), rateUpdatedAt=null, restoredRate=false;
+function stepKey(){return $('broker').value+':'+currentPair;}
+function displayPair(){
+ for(const b of document.querySelectorAll('[data-pair]')){const active=b.dataset.pair===currentPair;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
+}
+function refreshFundedStep(){ $('fundedStep').value=isFunded7()?(fundedSteps[stepKey()]||''):''; }
+function showRateNote(){
+ const note=$('rateNote');
+ note.textContent=restoredRate&&$('usdjpyRate').value!==''?'前回保存したレートです。取引前に最新値へ更新してください。':'取引前に現在のレートを確認してください。';
+ if(rateUpdatedAt&&$('usdjpyRate').value!==''){
+  const date=new Date(rateUpdatedAt);
+  if(Number.isFinite(date.getTime()))note.textContent+='（最終入力：'+date.toLocaleString('ja-JP')+'）';
+ }
+}
+function saveInputs(){
+ try{
+  const values=Object.fromEntries(savedFields.map(id=>[id,$(id).value]));
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,values,pair:currentPair,fundedSteps,rateUpdatedAt}));
+  $('saveStatus').textContent='入力内容はこの端末に自動保存されます。';
+ }catch(e){$('saveStatus').textContent='端末の保存機能を利用できません。次回起動時に入力し直してください。';}
+}
+function restoreInputs(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw)return false;
+  const state=JSON.parse(raw);
+  if(!state||state.version!==1||!state.values||typeof state.values!=='object')return false;
+  for(const id of savedFields){
+   const v=state.values[id];
+   if(typeof v!=='string'||v.length>100)continue;
+   const el=$(id);
+   if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===v))continue;
+   el.value=v;
+  }
+  if(allowedPairs.includes(state.pair))currentPair=state.pair;
+  for(const broker of ['funded7eval','funded7pro'])for(const pair of allowedPairs){
+   const key=broker+':'+pair,v=state.fundedSteps?.[key];
+   if(typeof v==='string'&&v.length<=100)fundedSteps[key]=v;
+  }
+  rateUpdatedAt=typeof state.rateUpdatedAt==='string'?state.rateUpdatedAt:null;
+  restoredRate=$('usdjpyRate').value!=='';
+  return true;
+ }catch(e){$('saveStatus').textContent='保存内容を読み込めませんでした。入力値を確認してください。';return false;}
+}
+function updateAndSave(){calc();showRateNote();saveInputs();}
+const restored=restoreInputs();
+displayPair();refreshFundedStep();calc();showRateNote();
+if(restored)$('saveStatus').textContent='前回の入力内容を復元しました。口座資金・SL幅・レートは取引前に確認してください。';
 for(const btn of document.querySelectorAll('[data-pair]'))btn.addEventListener('click',()=>{
- if(currentPair!==btn.dataset.pair&&isFunded7())$('fundedStep').value='';
- currentPair=btn.dataset.pair;
- for(const b of document.querySelectorAll('[data-pair]')){const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
- calc();
+ currentPair=btn.dataset.pair;displayPair();refreshFundedStep();updateAndSave();
 });
-for(const id of ['balance','riskPct','slPips','firstPct','usdjpyRate','broker','contract','step','minLot','maxLot','fee','feeCurrency','fundedStep']){ $(id).addEventListener('input',calc);$(id).addEventListener('change',calc); }
-$('broker').addEventListener('change',()=>{$('fundedStep').value='';calc();});
-calc();
+$('broker').addEventListener('change',()=>{refreshFundedStep();updateAndSave();});
+for(const id of savedFields.filter(id=>id!=='broker')){
+ const onEdit=()=>{
+  if(id==='usdjpyRate'){restoredRate=false;rateUpdatedAt=$('usdjpyRate').value?new Date().toISOString():null;}
+  updateAndSave();
+ };
+ $(id).addEventListener('input',onEdit);$(id).addEventListener('change',onEdit);
+}
+const onStepEdit=()=>{if(isFunded7())fundedSteps[stepKey()]=$('fundedStep').value;updateAndSave();};
+$('fundedStep').addEventListener('input',onStepEdit);$('fundedStep').addEventListener('change',onStepEdit);
 </script></body></html>
